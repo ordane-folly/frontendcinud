@@ -149,7 +149,7 @@ export default function QrScanner({ onScanSuccess, onCancel }) {
           <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-gradient-to-b from-[#0A1324] to-[#111D35] px-6 text-center">
             <div className="relative flex h-16 w-16 items-center justify-center">
               <div className="absolute inset-0 animate-spin rounded-full border-4 border-[#6EA8F7]/25 border-t-[#6EA8F7]" />
-              <Camera className="h-6 w-6 animate-pulse text-[#EFBD26]" />
+              <Camera className="h-6 w-6 animate-pulse text-white" />
             </div>
             <p className="mt-4 text-sm font-bold text-white">
               Ouverture de la caméra en cours...
