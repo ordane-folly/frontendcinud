@@ -138,22 +138,33 @@ export default function QrScanner({ onScanSuccess, onCancel }) {
         </button>
       </div>
 
-      {starting && !cameraError && (
-        <p className="text-xs text-slate-500">
-          Ouverture de la caméra en cours...
-        </p>
-      )}
-
       {cameraError && (
         <div className="rounded-xl border border-[#0369A1]/20 bg-[#E8F0FA] px-3.5 py-2.5 text-xs font-medium text-[#043B7E]">
           {cameraError}
         </div>
       )}
 
-      <div
-        id={containerId}
-        className="mx-auto max-w-sm overflow-hidden rounded-2xl border border-slate-200 bg-slate-900"
-      />
+      <div className="relative mx-auto max-w-sm overflow-hidden rounded-2xl border border-slate-200 bg-slate-900">
+        {starting && !cameraError && (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-gradient-to-b from-[#0A1324] to-[#111D35] px-6 text-center">
+            <div className="relative flex h-16 w-16 items-center justify-center">
+              <div className="absolute inset-0 animate-spin rounded-full border-4 border-[#6EA8F7]/25 border-t-[#6EA8F7]" />
+              <Camera className="h-6 w-6 animate-pulse text-[#EFBD26]" />
+            </div>
+            <p className="mt-4 text-sm font-bold text-white">
+              Ouverture de la caméra en cours...
+            </p>
+            <p className="mt-1 text-xs text-slate-300">
+              Autorisez l’accès à la caméra si votre navigateur vous le demande.
+            </p>
+          </div>
+        )}
+
+        <div
+          id={containerId}
+          className={starting && !cameraError ? 'min-h-[240px]' : ''}
+        />
+      </div>
 
       <div className="flex flex-col items-center gap-2 pt-1">
         <input
