@@ -152,10 +152,10 @@ export default function DashboardLayout({
   );
 
   return (
-    <div className="min-h-screen flex bg-[#F7F9FC]">
+    <div className="min-h-screen flex overflow-x-clip bg-[#F7F9FC]">
       {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 lg:block">
-        <div className="sticky top-0 h-screen">{sidebarContent}</div>
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 lg:block">
+        {sidebarContent}
       </aside>
 
       {/* Mobile Drawer */}
@@ -170,26 +170,32 @@ export default function DashboardLayout({
       )}
 
       {/* Main Content */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-white px-5 py-4 sm:px-8">
-          <div className="flex items-center gap-3">
+      <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
+        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3.5 sm:px-6 sm:py-4 lg:px-8">
+          <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+              className="shrink-0 rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
               aria-label="Ouvrir le menu"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+            <h1 className="truncate text-lg font-bold tracking-tight text-slate-900 sm:text-2xl">
               {pageTitle}
             </h1>
           </div>
 
-          {headerAction && <div>{headerAction}</div>}
+          {headerAction && (
+            <div className="flex w-full justify-end sm:w-auto">
+              {headerAction}
+            </div>
+          )}
         </header>
 
-        <main className="flex-1 px-5 py-6 sm:px-8 sm:py-8">{children}</main>
+        <main className="flex-1 overflow-x-clip px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-8">
+          {children}
+        </main>
       </div>
     </div>
   );

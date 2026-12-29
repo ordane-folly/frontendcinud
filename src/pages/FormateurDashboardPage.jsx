@@ -54,6 +54,10 @@ const DEPARTURE_BADGES = {
     label: 'Parti tôt',
     className: 'bg-rose-50 text-[#B91C1C] ring-rose-200',
   },
+  missing_departure: {
+    label: 'Départ non pointé',
+    className: 'bg-slate-200 text-slate-800 ring-slate-300',
+  },
   unscheduled: {
     label: 'Horaire non défini',
     className: 'bg-slate-100 text-slate-700 ring-slate-200',
@@ -84,7 +88,7 @@ function formatTime(isoString) {
 }
 
 export default function FormateurDashboardPage() {
-  const { user } = useAuth();
+  const { user, setUser } = useAuth();
   const [activeSection, setActiveSection] = useState('pointage');
 
   const [stats, setStats] = useState({
@@ -124,6 +128,7 @@ export default function FormateurDashboardPage() {
         apiRequest('/formateur/corrections'),
         apiRequest('/formateur/correction-candidates'),
       ]);
+      if (data?.user) setUser(data.user);
       if (data?.stats) setStats(data.stats);
       setTodayAttendance(data?.today_attendance || null);
       setTodaySessions(data?.today_sessions || []);
@@ -142,7 +147,11 @@ export default function FormateurDashboardPage() {
 
   useEffect(() => {
     fetchOverview();
-  }, [fetchOverview]);
+    const timer = setInterval(() => {
+      fetchOverview();
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [fetchOverview, activeSection]);
 
   const handleStartClock = (mode = 'check_in') => {
     setClockMode(mode);
@@ -308,7 +317,7 @@ export default function FormateurDashboardPage() {
       const data = await apiRequest('/formateur/attendances');
       await downloadAttendancePdf({
         trainerName: user?.name || 'Formateur',
-        trainerSpecialty: user?.subject || '',
+        trainerSpecialty: user?.specialty || '',
         attendances: data?.attendances || [],
         summary: data?.summary,
         includeTrainerColumn: false,
@@ -511,7 +520,7 @@ export default function FormateurDashboardPage() {
                     <div className="mt-1.5 h-6 w-48 animate-pulse rounded bg-slate-200" />
                   ) : (
                     <h3 className="mt-0.5 text-lg font-bold text-slate-900">
-                      {user?.subject || 'Non renseigné'}
+                      {user?.specialty || 'Non renseigné'}
                     </h3>
                   )}
                 </div>
@@ -534,9 +543,45 @@ export default function FormateurDashboardPage() {
                   Aucun horaire fixé pour le moment.
                 </p>
               ) : (
-                <div className="mt-4 overflow-x-auto">
-                  <table className="w-full text-left text-sm">
-                    <thead>
+                <>
+                  {/* Mobile Cards (Mes cours) */}
+                  <div className="mt-4 space-y-3 lg:hidden">
+                    {upcomingSessions.map((s) => (
+                      <div
+                        key={s.id}
+                        className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2"
+                      >
+                        <p className="text-sm font-semibold capitalize text-slate-900">
+                          {new Date(s.session_date).toLocaleDateString(
+                            'fr-FR',
+                            {
+                              weekday: 'long',
+                              day: 'numeric',
+                              month: 'long',
+                              year: 'numeric',
+                            },
+                          )}
+                        </p>
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <span className="font-semibold text-slate-700">
+                            {s.start_time} – {s.end_time}
+                          </span>
+                          {s.room?.name ? (
+                            <span className="inline-flex items-center rounded-md bg-[#E8F0FA] px-2.5 py-0.5 font-semibold text-[#043B7E]">
+                              {s.room.name}
+                            </span>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop Table (Mes cours) */}
+                  <div className="mt-4 hidden max-h-[60vh] overflow-y-auto lg:block">
+                    <table className="w-full text-left text-sm">
+                      <thead className="sticky top-0 z-10 bg-white">
                       <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wide text-slate-500">
                         <th className="pb-3 pr-4">Date / Jour</th>
                         <th className="pb-3 pr-4">Horaires</th>
@@ -574,6 +619,7 @@ export default function FormateurDashboardPage() {
                     </tbody>
                   </table>
                 </div>
+                </>
               )}
             </section>
           </div>
@@ -610,9 +656,101 @@ export default function FormateurDashboardPage() {
               Aucun pointage enregistré pour le moment.
             </p>
           ) : (
-            <div className="mt-4 overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead>
+            <>
+              {/* Mobile Cards (Mes présences) */}
+              <div className="mt-4 space-y-3 lg:hidden">
+                {recentAttendances.map((item) => {
+                  const arrBadge =
+                    item.status === 'unscheduled'
+                      ? null
+                      : ATTENDANCE_BADGES[item.status] ||
+                        ATTENDANCE_BADGES.present;
+                  const depBadge =
+                    item.check_out_at &&
+                    item.departure_status !== 'unscheduled'
+                      ? DEPARTURE_BADGES[item.departure_status] ||
+                        DEPARTURE_BADGES.present
+                      : null;
+
+                  return (
+                    <div
+                      key={item.id}
+                      className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2.5"
+                    >
+                      <p className="text-sm font-bold text-slate-900">
+                        {new Date(item.work_date).toLocaleDateString('fr-FR')}
+                      </p>
+
+                      <div className="space-y-2 border-t border-slate-200 pt-2.5 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-semibold text-slate-500">
+                            Arrivée
+                          </span>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {item.status !== 'absent' &&
+                              item.status !== 'missing_arrival' && (
+                              <span className="font-semibold text-slate-900">
+                                {formatTime(item.check_in_at)}
+                              </span>
+                            )}
+                            {arrBadge && (
+                              <span
+                                className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${arrBadge.className}`}
+                              >
+                                {arrBadge.label}
+                                {item.status === 'late' && item.late_minutes > 0
+                                  ? ` (+${formatMinutesDuration(item.late_minutes)})`
+                                  : ''}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-semibold text-slate-500">
+                            Départ
+                          </span>
+                          {item.check_out_at ? (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-semibold text-slate-900">
+                                {formatTime(item.check_out_at)}
+                              </span>
+                              {depBadge && (
+                                <span
+                                  className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${depBadge.className}`}
+                                >
+                                  {depBadge.label}
+                                  {item.departure_status === 'early' &&
+                                  item.early_departure_minutes > 0
+                                    ? ` (-${formatMinutesDuration(item.early_departure_minutes)})`
+                                    : ''}
+                                </span>
+                              )}
+                            </div>
+                          ) : item.status === 'absent' ? (
+                            <span className="inline-flex items-center rounded-md bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-800 ring-1 ring-inset ring-slate-300">
+                              Absent
+                            </span>
+                          ) : item.departure_status === 'missing_departure' ? (
+                            <span className="inline-flex items-center rounded-md bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-800 ring-1 ring-inset ring-slate-300">
+                              Départ non pointé
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500">
+                              En attente
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Table (Mes présences) */}
+              <div className="mt-4 hidden max-h-[60vh] overflow-y-auto lg:block">
+                <table className="w-full text-left text-sm">
+                  <thead className="sticky top-0 z-10 bg-white">
                   <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wide text-slate-500">
                     <th className="pb-3 pr-4">Date</th>
                     <th className="pb-3 pr-4">Arrivée</th>
@@ -640,9 +778,12 @@ export default function FormateurDashboardPage() {
                         </td>
                         <td className="py-3.5 pr-4">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-semibold text-slate-900">
-                              {formatTime(item.check_in_at)}
-                            </span>
+                            {item.status !== 'absent' &&
+                              item.status !== 'missing_arrival' && (
+                              <span className="font-semibold text-slate-900">
+                                {formatTime(item.check_in_at)}
+                              </span>
+                            )}
                             {arrBadge && (
                               <span
                                 className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${arrBadge.className}`}
@@ -673,6 +814,14 @@ export default function FormateurDashboardPage() {
                                 </span>
                               )}
                             </div>
+                          ) : item.status === 'absent' ? (
+                            <span className="inline-flex items-center rounded-md bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-800 ring-1 ring-inset ring-slate-300">
+                              Absent
+                            </span>
+                          ) : item.departure_status === 'missing_departure' ? (
+                            <span className="inline-flex items-center rounded-md bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-800 ring-1 ring-inset ring-slate-300">
+                              Départ non pointé
+                            </span>
                           ) : (
                             <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500">
                               En attente
@@ -685,6 +834,7 @@ export default function FormateurDashboardPage() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </section>
         )}

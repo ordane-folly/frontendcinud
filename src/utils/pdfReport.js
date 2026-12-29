@@ -153,7 +153,11 @@ export async function downloadAttendancePdf({
 
   const body = attendances.map((item) => {
     let arrivalCell = formatTime(item.check_in_at);
-    if (item.status !== 'unscheduled') {
+    if (item.status === 'absent') {
+      arrivalCell = 'Absent';
+    } else if (item.status === 'missing_arrival') {
+      arrivalCell = 'Arrivée non pointée';
+    } else if (item.status !== 'unscheduled') {
       const arrLabel = ARRIVAL_LABELS[item.status] || item.status;
       const arrExtra =
         item.status === 'late' && item.late_minutes > 0
@@ -175,6 +179,13 @@ export async function downloadAttendancePdf({
             : '';
         departureCell = `${formatTime(item.check_out_at)} (${depLabel}${depExtra})`;
       }
+    } else if (item.status === 'absent') {
+      departureCell = 'Absent';
+    } else {
+      departureCell =
+        item.departure_status === 'missing_departure'
+          ? 'Départ non pointé'
+          : 'En attente';
     }
 
     if (includeTrainerColumn) {

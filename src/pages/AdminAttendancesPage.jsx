@@ -51,6 +51,10 @@ const DEPARTURE_BADGES = {
     label: 'Parti tôt',
     className: 'bg-rose-50 text-[#B91C1C] ring-rose-200',
   },
+  missing_departure: {
+    label: 'Départ non pointé',
+    className: 'bg-slate-200 text-slate-800 ring-slate-300',
+  },
   unscheduled: {
     label: 'Horaire non défini',
     className: 'bg-slate-100 text-slate-700 ring-slate-200',
@@ -137,6 +141,10 @@ export default function AdminAttendancesPage() {
 
   useEffect(() => {
     loadData();
+    const timer = setInterval(() => {
+      loadData();
+    }, 30000);
+    return () => clearInterval(timer);
   }, [loadData]);
 
   const handleDecision = async (id, action) => {
@@ -214,11 +222,10 @@ export default function AdminAttendancesPage() {
       {feedback.message && (
         <div
           role="alert"
-          className={`mb-6 flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm ${
-            feedback.type === 'success'
-              ? 'border-emerald-200 bg-emerald-50 text-[#15803D]'
-              : 'border-red-200 bg-red-50 text-[#B91C1C]'
-          }`}
+          className={`mb-6 flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm ${feedback.type === 'success'
+            ? 'border-emerald-200 bg-emerald-50 text-[#15803D]'
+            : 'border-red-200 bg-red-50 text-[#B91C1C]'
+            }`}
         >
           {feedback.type === 'success' ? (
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
@@ -230,15 +237,14 @@ export default function AdminAttendancesPage() {
       )}
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+        <div className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
           <button
             type="button"
             onClick={() => setActiveTab('attendances')}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition ${
-              activeTab === 'attendances'
-                ? 'bg-indigo-600 text-white'
-                : 'text-slate-600 hover:bg-slate-50'
-            }`}
+            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition ${activeTab === 'attendances'
+              ? 'bg-indigo-600 text-white'
+              : 'text-slate-600 hover:bg-slate-50'
+              }`}
           >
             <CalendarDays className="h-4 w-4" />
             Présences ({attendances.length})
@@ -246,11 +252,10 @@ export default function AdminAttendancesPage() {
           <button
             type="button"
             onClick={() => setActiveTab('corrections')}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition ${
-              activeTab === 'corrections'
-                ? 'bg-indigo-600 text-white'
-                : 'text-slate-600 hover:bg-slate-50'
-            }`}
+            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition ${activeTab === 'corrections'
+              ? 'bg-indigo-600 text-white'
+              : 'text-slate-600 hover:bg-slate-50'
+              }`}
           >
             <FileWarning className="h-4 w-4" />
             Demandes de correction
@@ -356,9 +361,118 @@ export default function AdminAttendancesPage() {
                 Aucune présence trouvée pour ces critères.
               </p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead>
+              <>
+                {/* Mobile & Tablet Cards (no horizontal scroll) */}
+                <div className="space-y-3 lg:hidden">
+                  {attendances.map((item) => {
+                    const arrBadge =
+                      item.status === 'unscheduled'
+                        ? null
+                        : STATUS_BADGES[item.status] || STATUS_BADGES.present;
+                    const depBadge =
+                      item.check_out_at &&
+                      item.departure_status !== 'unscheduled'
+                        ? DEPARTURE_BADGES[item.departure_status] ||
+                          DEPARTURE_BADGES.present
+                        : null;
+
+                    return (
+                      <div
+                        key={item.id}
+                        className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-slate-900">
+                              {item.user?.name || '—'}
+                            </p>
+                            <p className="truncate text-xs text-slate-500">
+                              {item.user?.email}
+                            </p>
+                          </div>
+                          <span className="shrink-0 text-xs font-semibold text-slate-700">
+                            {new Date(item.work_date).toLocaleDateString(
+                              'fr-FR',
+                            )}
+                          </span>
+                        </div>
+
+                        {item.session?.room_name && (
+                          <p className="text-xs font-medium text-[#043B7E]">
+                            Salle : {item.session.room_name}
+                          </p>
+                        )}
+
+                        <div className="grid gap-2 border-t border-slate-200 pt-2.5 text-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-semibold text-slate-500">
+                              Arrivée
+                            </span>
+                            <div className="flex flex-wrap items-center gap-2">
+                              {item.status !== 'absent' &&
+                                item.status !== 'missing_arrival' && (
+                                <span className="font-semibold text-slate-900">
+                                  {formatTime(item.check_in_at)}
+                                </span>
+                              )}
+                              {arrBadge && (
+                                <span
+                                  className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${arrBadge.className}`}
+                                >
+                                  {arrBadge.label}
+                                  {item.status === 'late' && item.late_minutes > 0
+                                    ? ` (+${formatMinutesDuration(item.late_minutes)})`
+                                    : ''}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-semibold text-slate-500">
+                              Départ
+                            </span>
+                            {item.check_out_at ? (
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-semibold text-slate-900">
+                                  {formatTime(item.check_out_at)}
+                                </span>
+                                {depBadge && (
+                                  <span
+                                    className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${depBadge.className}`}
+                                  >
+                                    {depBadge.label}
+                                    {item.departure_status === 'early' &&
+                                    item.early_departure_minutes > 0
+                                      ? ` (-${formatMinutesDuration(item.early_departure_minutes)})`
+                                      : ''}
+                                  </span>
+                                )}
+                              </div>
+                            ) : item.status === 'absent' ? (
+                              <span className="inline-flex items-center rounded-md bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-800 ring-1 ring-inset ring-slate-300">
+                                Absent
+                              </span>
+                            ) : item.departure_status === 'missing_departure' ? (
+                              <span className="inline-flex items-center rounded-md bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-800 ring-1 ring-inset ring-slate-300">
+                                Départ non pointé
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500">
+                                En attente
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Desktop Table */}
+                <div className="hidden max-h-[65vh] overflow-y-auto lg:block">
+                  <table className="w-full text-left text-sm">
+                    <thead className="sticky top-0 z-10 bg-white">
                     <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wide text-slate-500">
                       <th className="pb-3 pr-4">Date</th>
                       <th className="pb-3 pr-4">Formateur</th>
@@ -375,9 +489,9 @@ export default function AdminAttendancesPage() {
                           : STATUS_BADGES[item.status] || STATUS_BADGES.present;
                       const depBadge =
                         item.check_out_at &&
-                        item.departure_status !== 'unscheduled'
+                          item.departure_status !== 'unscheduled'
                           ? DEPARTURE_BADGES[item.departure_status] ||
-                            DEPARTURE_BADGES.present
+                          DEPARTURE_BADGES.present
                           : null;
 
                       return (
@@ -400,9 +514,12 @@ export default function AdminAttendancesPage() {
                           </td>
                           <td className="py-3.5 pr-4">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-semibold text-slate-900">
-                                {formatTime(item.check_in_at)}
-                              </span>
+                              {item.status !== 'absent' &&
+                                item.status !== 'missing_arrival' && (
+                                <span className="font-semibold text-slate-900">
+                                  {formatTime(item.check_in_at)}
+                                </span>
+                              )}
                               {arrBadge && (
                                 <span
                                   className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${arrBadge.className}`}
@@ -427,12 +544,20 @@ export default function AdminAttendancesPage() {
                                   >
                                     {depBadge.label}
                                     {item.departure_status === 'early' &&
-                                    item.early_departure_minutes > 0
+                                      item.early_departure_minutes > 0
                                       ? ` (-${formatMinutesDuration(item.early_departure_minutes)})`
                                       : ''}
                                   </span>
                                 )}
                               </div>
+                            ) : item.status === 'absent' ? (
+                              <span className="inline-flex items-center rounded-md bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-800 ring-1 ring-inset ring-slate-300">
+                                Absent
+                              </span>
+                            ) : item.departure_status === 'missing_departure' ? (
+                              <span className="inline-flex items-center rounded-md bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-800 ring-1 ring-inset ring-slate-300">
+                                Départ non pointé
+                              </span>
                             ) : (
                               <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500">
                                 En attente
@@ -445,6 +570,7 @@ export default function AdminAttendancesPage() {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </section>
         </div>
@@ -478,11 +604,10 @@ export default function AdminAttendancesPage() {
                           {corr.items.map((it) => (
                             <span
                               key={it.id}
-                              className={`inline-flex items-center rounded-md px-2.5 py-1 text-xs font-semibold ${
-                                it.item_type === 'late'
-                                  ? 'bg-[#E8F0FA] text-[#0369A1] ring-1 ring-inset ring-[#0369A1]/25'
-                                  : 'bg-rose-50 text-[#B91C1C] ring-1 ring-inset ring-rose-200'
-                              }`}
+                              className={`inline-flex items-center rounded-md px-2.5 py-1 text-xs font-semibold ${it.item_type === 'late'
+                                ? 'bg-[#E8F0FA] text-[#0369A1] ring-1 ring-inset ring-[#0369A1]/25'
+                                : 'bg-rose-50 text-[#B91C1C] ring-1 ring-inset ring-rose-200'
+                                }`}
                             >
                               {it.label}
                             </span>

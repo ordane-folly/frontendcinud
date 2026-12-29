@@ -4,6 +4,8 @@ import {
   AlertCircle,
   CalendarDays,
   CheckCircle2,
+  Eye,
+  EyeOff,
   FileWarning,
   KeyRound,
   LayoutGrid,
@@ -27,6 +29,9 @@ export default function ProfilePage() {
   const [newEmail, setNewEmail] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [newPasswordConfirmation, setNewPasswordConfirmation] = useState('');
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showNewPasswordConfirm, setShowNewPasswordConfirm] = useState(false);
 
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', message: '' });
@@ -143,7 +148,7 @@ export default function ProfilePage() {
               {user?.name || 'Mon compte'}
             </h2>
             <p className="text-xs text-slate-500">
-              E-mail actuel : <strong>{user?.email}</strong>
+              Modification sécurisée de vos identifiants
             </p>
           </div>
         </div>
@@ -191,13 +196,26 @@ export default function ProfilePage() {
                   <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
                     id="current-password"
-                    type="password"
+                    name="cinud_current_password"
+                    type={showCurrentPassword ? 'text' : 'password'}
                     required
+                    autoComplete="new-password"
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm"
+                    className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-10 text-sm"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowCurrentPassword((prev) => !prev)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  >
+                    {showCurrentPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
                 </div>
               </div>
             </div>
@@ -237,15 +255,30 @@ export default function ProfilePage() {
                 >
                   Nouveau mot de passe (optionnel, min. 8 car.)
                 </label>
-                <input
-                  id="new-password"
-                  type="password"
-                  minLength={8}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm"
-                />
+                <div className="relative mt-1.5">
+                  <input
+                    id="new-password"
+                    name="cinud_new_password"
+                    type={showNewPassword ? 'text' : 'password'}
+                    minLength={8}
+                    autoComplete="new-password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-3.5 pr-10 text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword((prev) => !prev)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  >
+                    {showNewPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
               </div>
 
               <div>
@@ -255,15 +288,30 @@ export default function ProfilePage() {
                 >
                   Confirmer le nouveau mot de passe
                 </label>
-                <input
-                  id="new-password-confirm"
-                  type="password"
-                  minLength={8}
-                  value={newPasswordConfirmation}
-                  onChange={(e) => setNewPasswordConfirmation(e.target.value)}
-                  placeholder="••••••••"
-                  className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm"
-                />
+                <div className="relative mt-1.5">
+                  <input
+                    id="new-password-confirm"
+                    name="cinud_new_password_confirm"
+                    type={showNewPasswordConfirm ? 'text' : 'password'}
+                    minLength={8}
+                    autoComplete="new-password"
+                    value={newPasswordConfirmation}
+                    onChange={(e) => setNewPasswordConfirmation(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-3.5 pr-10 text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPasswordConfirm((prev) => !prev)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  >
+                    {showNewPasswordConfirm ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
